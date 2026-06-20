@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=scale=1.0">
+    <title>Monitoreo de Posición XY</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --primary: #3498db;
+            --primary-light: #e8f4fd;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .data-panel {
+            display: flex;
+            justify-content: space-around;
+            background: var(--bg-color);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .data-item {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .data-item span {
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        /* Estilos de la Tabla 5x5 */
+        .grid-table {
+            border-collapse: separate;
+            border-spacing: 6px;
+            margin: 0 auto;
+        }
+
+        .grid-table td {
+            width: 60px;
+            height: 60px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: #fafafa;
+            transition: all 0.3s ease;
+            font-size: 0.8rem;
+            color: #a0aec0;
+            font-weight: 500;
+            vertical-align: middle;
+        }
+
+        /* Clase que se aplicará dinámicamente a la celda activa */
+        .grid-table td.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 0 12px rgba(52, 152, 219, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Identificación visual del centro (0,0) opcional */
+        #cell-2-2 {
+            border: 1px dashed #cbd5e0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Posición del Sensor XY</h1>
+    
+    <div class="data-panel">
+        <div class="data-item">Eje X: <span id="valX">0.0</span></div>
+        <div class="data-item">Eje Y: <span id="valY">0.0</span></div>
+    </div>
+
+    <table class="grid-table">
+        <tr>
+            <td id="cell-0-0">(-2,2)</td>
+            <td id="cell-0-1">(-1,2)</td>
+            <td id="cell-0-2">(0,2)</td>
+            <td id="cell-0-3">(1,2)</td>
+            <td id="cell-0-4">(2,2)</td>
+        </tr>
+        <tr>
+            <td id="cell-1-0">(-2,1)</td>
+            <td id="cell-1-1">(-1,1)</td>
+            <td id="cell-1-2">(0,1)</td>
+            <td id="cell-1-3">(1,1)</td>
+            <td id="cell-1-4">(2,1)</td>
+        </tr>
+        <tr>
+            <td id="cell-2-0">(-2,0)</td>
+            <td id="cell-2-1">(-1,0)</td>
+            <td id="cell-2-2">(0,0)</td>
+            <td id="cell-2-3">(1,0)</td>
+            <td id="cell-2-4">(2,0)</td>
+        </tr>
+        <tr>
+            <td id="cell-3-0">(-2,-1)</td>
+            <td id="cell-3-1">(-1,-1)</td>
+            <td id="cell-3-2">(0,-1)</td>
+            <td id="cell-3-3">(1,-1)</td>
+            <td id="cell-3-4">(2,-1)</td>
+        </tr>
+        <tr>
+            <td id="cell-4-0">(-2,-2)</td>
+            <td id="cell-4-1">(-1,-2)</td>
+            <td id="cell-4-2">(0,-2)</td>
+            <td id="cell-4-3">(1,-2)</td>
+            <td id="cell-4-4">(2,-2)</td>
+        </tr>
+    </table>
+</div>
+
+<script>
+    // Función para mapear el valor continuo del sensor a un índice de la tabla (0 a 4)
+    function obtenerIndice(valor) {
+        // Ejemplo: Si tu sensor mide entre -2.5 y 2.5
+        if (valor <= -1.5) return 0;
+        if (valor <= -0.5) return 1;
+        if (valor < 0.5)   return 2; // Centro
+        if (valor < 1.5)   return 3;
+        return 4;
+    }
+
+    function actualizarDatos() {
+        fetch('/data')
+            .then(response => response.json())
+            .then(data => {
+                // Actualizar los textos numéricos
+                document.getElementById('valX').innerText = data.ejeX.toFixed(2);
+                document.getElementById('valY').innerText = data.ejeY.toFixed(2);
+
+                // Quitar la iluminación de cualquier celda previamente activa
+                document.querySelectorAll('.grid-table td').forEach(td => {
+                    td.classList.remove('active');
+                });
+
+                // Calcular qué fila y columna de la tabla corresponden a las coordenadas
+                // En una matriz de pantalla: Fila 0 es arriba (Y positivo), Fila 4 es abajo (Y negativo)
+                let columna = obtenerIndice(data.ejeX);
+                let fila = 4 - obtenerIndice(data.ejeY); // Invertimos Y para que el positivo esté arriba
+
+                // Iluminar la celda correspondiente
+                let celdaActiva = document.getElementById(`cell-${fila}-${columna}`);
+                if (celdaActiva) {
+                    celdaActiva.classList.add('active');
+                }
+            })
+            .catch(error => console.error('Error al obtener datos:', error));
+    }
+
+    // Ejecutar la actualización cada 2000 milisegundos (2 segundos)
+    setInterval(actualizarDatos, 100);
+    
+    // Ejecutar una vez al cargar la página inicialmente
+    actualizarDatos();
+</script>
+
+</body>
+</html>
